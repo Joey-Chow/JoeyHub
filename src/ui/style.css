@@ -98,3 +98,5 @@
   font-size: 11px;
   white-space: nowrap;
 }
+
+body:has([data-scene-hotspot]:not([hidden])) #scene canvas { cursor: pointer; }

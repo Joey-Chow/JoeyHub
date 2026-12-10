@@ -1,5 +1,5 @@
 const photos = ['IMG_1521.jpeg', 'IMG_2576.jpeg', 'IMG_4589.jpeg', 'IMG_6840.jpeg'];
-const directory = new URL('./assets/viola/', import.meta.url);
+const directory = new URL('../../assets/viola/', import.meta.url);
 const dialog = document.querySelector('#viola-gallery');
 const launcher = document.querySelector('#open-viola-gallery');
 const prints = document.querySelector('#gallery-prints');
