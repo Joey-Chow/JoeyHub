@@ -1,12 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createVilla } from './models/villa.js';
-import { createEstateDetails } from './models/estate.js';
-import { populateFamily } from './models/family.js';
+import { createVilla } from './models/villa.js?v=garden-trees-1';
+import { createEstateDetails } from './models/estate.js?v=garden-trees-1';
+import { loadGardenTrees } from './models/trees.js?v=forest-restore-1';
+import { populateFamily } from './models/family.js?v=custom-family-1';
 import { addGardenDog } from './models/dog.js';
-import { createCoast } from './scene/coast.js';
-import { loadMountains } from './scene/mountains.js';
-import { bindHotspot } from './interactions/hotspot.js';
+import { createCoast } from './scene/coast.js?v=forest-restore-1';
+import { loadMountains } from './scene/mountains.js?v=glacier-1';
+import { createSky } from './scene/sky.js';
+import { bindRoomLook } from './interactions/room-look.js?v=2';
+import { bindHotspot } from './interactions/hotspot.js?v=characters-1';
 
 const scene = new THREE.Scene();
 const hint = document.querySelector('#hint');
@@ -21,34 +24,76 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.querySelector('#scene').append(renderer.domElement);
-const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 240);
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 360);
 const controls = new OrbitControls(camera, renderer.domElement);
+const roomLook = bindRoomLook(renderer.domElement, camera);
 controls.enableDamping = true;
 controls.minDistance = 6;
 controls.maxDistance = 70;
 controls.maxPolarAngle = Math.PI * 0.49;
 controls.enablePan = false;
 const views = {
-  coast: [[14, 17, 43], [0, 7.1, 1]],
+  coast: [[14, 17, 43], [0, 8.8, 1]],
   garden: [[-24, 11, 9], [-12.2, 4.2, -4.4]],
   terrace: [[-13, 7.5, 13], [-4, 4, 1.6]],
 };
 camera.position.set(...views.coast[0]);
 controls.target.set(...views.coast[1]);
 let destination;
+let currentView = 'coast';
+const rooms = {
+  livingRoom: {
+    label: '客厅',
+    position: [-6.13, 2.99, 1.30],
+    focus: [-5.96, 2.17, -2.14],
+    portraitFocus: [-6.33, 2.18, -2.52],
+  },
+  bedroom: {
+    label: '主卧',
+    position: [2.24, 8.09, -4.07],
+    focus: [-1.09, 7.24, -2.00],
+    portraitFocus: [-1.65, 7.24, -2.42],
+  },
+  violaRoom: {
+    label: 'Viola 的房间',
+    position: [-4.00, 5.78, .59],
+    focus: [-5.80, 5.04, -4.06],
+  },
+};
+for (const room of Object.values(rooms)) room.status = '正在加载家具…';
 controls.addEventListener('start', () => { destination = undefined; });
 document.querySelectorAll('[data-view]').forEach(button => {
   button.addEventListener('click', () => {
-    destination = views[button.dataset.view].map(value => new THREE.Vector3(...value));
+    const nextView = button.dataset.view;
+    const wasIndoors = Boolean(rooms[currentView]);
+    currentView = nextView;
+    const room = rooms[currentView];
+    document.body.classList.toggle('indoor-view', Boolean(room));
+    controls.enabled = !room;
+    if (room) {
+      destination = undefined;
+      positionRoomCamera(room);
+      roomLook.enter(room.label);
+      hint.textContent = room.status;
+    } else {
+      const view = views[currentView].map(value => new THREE.Vector3(...value));
+      if (wasIndoors) {
+        roomLook.exit();
+        camera.position.copy(view[0]);
+        controls.target.copy(view[1]);
+        destination = undefined;
+      } else {
+        destination = view;
+      }
+      hint.textContent = exteriorHint;
+    }
+    resize();
     document.querySelectorAll('[data-view]').forEach(item =>
       item.setAttribute('aria-pressed', String(item === button)));
   });
 });
 
-const daySky = '#b9ccd4';
-const sky = new THREE.Color(daySky);
-scene.background = sky;
-scene.fog = new THREE.FogExp2(sky, 0.0065);
+const sky = createSky(scene);
 const ambient = new THREE.HemisphereLight('#e8f4ef', '#6e675c', 2.1);
 scene.add(ambient);
 const sun = new THREE.DirectionalLight('#ffe5bc', 3);
@@ -138,39 +183,59 @@ const galleryButton = document.querySelector('#open-viola-gallery');
 const updateInteractionCue = bindHotspot({
   scene, camera, canvas: renderer.domElement, target: girl,
   interactionCue: document.querySelector('#girl-interaction-cue'),
-  isPaused: () => gallery.open,
+  isPaused: () => gallery.open || Boolean(rooms[currentView]),
   activate: () => galleryButton.click(),
 });
 
-hint.textContent = '正在加载雪山…';
-loadMountains(scene).then(results => {
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const gardenTrees = loadGardenTrees(estateDetails.estate, estateDetails.garden);
+
+let exteriorHint = '正在加载雪山和庭院树木…';
+hint.textContent = exteriorHint;
+Promise.all([loadMountains(scene), gardenTrees]).then(groups => {
+  const results = groups.flat();
   const failures = results.filter(result => result.status === 'rejected');
   failures.forEach(result => console.error('JoeyHub 模型加载失败', result.reason));
-  hint.textContent = failures.length ? '部分模型加载失败，请刷新重试。' : '拖动旋转 · 滚轮或双指缩放';
+  exteriorHint = failures.length ? '部分模型加载失败，请刷新重试。' : '拖动旋转 · 滚轮或双指缩放';
+  if (!rooms[currentView]) hint.textContent = exteriorHint;
 });
+for (const [view, room] of Object.entries(rooms)) {
+  villa[view].loadFurniture().then(results => {
+    const failed = results.filter(result => result.status === 'rejected');
+    failed.forEach(result => console.error(room.label + '家具加载失败', result.reason));
+    room.status = failed.length ? '部分家具加载失败，请刷新页面重试。' : '拖动或按方向键环顾' + room.label;
+    if (currentView === view) hint.textContent = room.status;
+  });
+}
+
 
 document.querySelector('#light').addEventListener('click', event => {
   const night = event.currentTarget.getAttribute('aria-pressed') !== 'true';
   event.currentTarget.setAttribute('aria-pressed', String(night));
-  sky.set(night ? '#203748' : daySky);
-  scene.fog.color.copy(sky);
+  sky.setNight(night);
   water.uniforms.tint.value.set(night ? '#142e41' : '#245f68');
   ambient.intensity = night ? .75 : 2.1;
   sun.intensity = night ? .42 : 3;
   terraceLights.forEach(light => { light.intensity = night ? 16 : 0; });
   villa.setNight(night);
 });
+function positionRoomCamera({ position, focus, portraitFocus = focus }) {
+  camera.position.set(...position).add(site.position);
+  const target = innerWidth < innerHeight ? portraitFocus : focus;
+  camera.lookAt(new THREE.Vector3(...target).add(site.position));
+}
 function resize() {
   camera.aspect = innerWidth / innerHeight;
+  const indoors = Boolean(rooms[currentView]);
+  const halfFov = indoors ? 31 : 26;
   camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(
-    Math.tan(THREE.MathUtils.degToRad(26)) / Math.max(.58, Math.min(1, camera.aspect))
+    Math.tan(THREE.MathUtils.degToRad(halfFov)) / Math.max(.58, Math.min(1, camera.aspect))
   ));
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 }
 addEventListener('resize', resize);
 resize();
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 renderer.setAnimationLoop(milliseconds => {
   const seconds = reducedMotion ? 0 : milliseconds / 1000;
   water.uniforms.time.value = seconds;
@@ -185,7 +250,7 @@ renderer.setAnimationLoop(milliseconds => {
     controls.target.lerp(focus, blend);
     if (camera.position.distanceTo(position) + controls.target.distanceTo(focus) < .025) destination = undefined;
   }
-  controls.update();
+  if (controls.enabled) controls.update();
   renderer.render(scene, camera);
   updateInteractionCue(milliseconds);
 });

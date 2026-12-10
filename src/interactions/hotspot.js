@@ -25,7 +25,9 @@ export function bindHotspot({ scene, camera, canvas, target, interactionCue, isP
   }
 
   function isNearTarget(event, rect) {
-    targetBounds.setFromObject(target).getCenter(targetCenter);
+    targetBounds.setFromObject(target);
+    if (targetBounds.isEmpty()) return false;
+    targetBounds.getCenter(targetCenter);
     const radius = event.pointerType === 'touch' ? 24 : 17;
     for (const height of [.24, .52, .82]) {
       hitAnchor.copy(targetCenter);
@@ -81,7 +83,7 @@ export function bindHotspot({ scene, camera, canvas, target, interactionCue, isP
     if (press?.id !== event.pointerId) return;
     const distance = Math.hypot(event.clientX - press.x, event.clientY - press.y);
     press = undefined;
-    if (distance > 7) return;
+    if (distance > 7 || isPaused()) return;
     const rect = canvas.getBoundingClientRect();
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
       1 - (event.clientY - rect.top) / rect.height * 2);

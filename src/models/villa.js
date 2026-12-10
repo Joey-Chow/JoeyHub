@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { createLivingRoom } from './living-room.js?v=garden-trees-1';
+import { createViolaRoom } from './viola-room.js';
+import { createBedroom } from './bedroom.js?v=garden-trees-1';
 
 export function createVilla() {
   const group = new THREE.Group();
@@ -79,7 +82,7 @@ export function createVilla() {
     }
   }
 
-  function room({ left, right, front, back, base, height, corner = false, screen = false }) {
+  function room({ left, right, front, back, base, height, corner = false, screen = false, furnished = true }) {
     const width = right - left;
     const depth = front - back;
     const x = (left + right) / 2;
@@ -93,6 +96,7 @@ export function createVilla() {
     if (sideGlass) glazing(right, front - sideGlass / 2, base + .08, sideGlass, height - .11, 3, Math.PI / 2);
     glazing(x, front, base + .08, width, height - .11, Math.round(width / 1.18));
 
+    if (!furnished) return;
     block(interior, x, base + height * .5, back + .16, width - .44, height - .2, .1);
     block(fabric, x, base + .23, z, width * .52, .38, .74);
     block(fabric, x, base + .54, z - .27, width * .52, .35, .19);
@@ -110,11 +114,15 @@ export function createVilla() {
   }
 
   // Two low wings flank the recessed stair hall. The upper floor is set back.
-  room({ left: -8.65, right: -3.18, front: 1.72, back: -5.54, base: 1.4, height: 2.52 });
+  room({ left: -8.65, right: -3.18, front: 1.72, back: -5.54, base: 1.4, height: 2.52, furnished: false });
   room({ left: -1.7, right: 4.91, front: 1.97, back: -5.54, base: 1.4, height: 2.52, corner: true });
-  room({ left: -8.38, right: -3.18, front: 1.08, back: -5.30, base: 4.08, height: 2.30, corner: true });
+  room({ left: -8.38, right: -3.18, front: 1.08, back: -5.30, base: 4.08, height: 2.30, corner: true, furnished: false });
   room({ left: -1.7, right: 4.72, front: 1.24, back: -5.30, base: 4.08, height: 2.30, corner: true, screen: true });
-  room({ left: -4.6, right: 2.72, front: -.60, back: -4.95, base: 6.59, height: 2.10, corner: true });
+  room({ left: -4.6, right: 2.72, front: -.60, back: -4.95, base: 6.59, height: 2.10, corner: true, furnished: false });
+  const bedroom = createBedroom();
+  const violaRoom = createViolaRoom();
+  const livingRoom = createLivingRoom();
+  group.add(bedroom.group, violaRoom.group, livingRoom.group);
   block(plaster, -5.91, 4.00, -1.91, 5.49, .20, 7.29);
   block(plaster, 1.61, 4.00, -1.78, 6.75, .20, 7.54);
   roofSlab(-5.83, 6.48, -2.08, 5.97, 7.15);
@@ -138,9 +146,15 @@ export function createVilla() {
 
   return {
     group,
+    bedroom,
+    violaRoom,
+    livingRoom,
     setNight(night) {
       interior.emissiveIntensity = night ? .60 : .06;
       lamp.emissiveIntensity = night ? 2.3 : .12;
+      bedroom.setNight(night);
+      violaRoom.setNight(night);
+      livingRoom.setNight(night);
     },
   };
 }

@@ -1,110 +1,15 @@
 import * as THREE from 'three';
-import { box, dark, finish, mesh, white } from './primitives.js';
+import { box, dark, finish, mesh } from './primitives.js';
 
 import { mooringLine } from './vehicles.js';
 
-const skinTone = finish('#d7a17e');
-const hairTone = finish('#453329');
-const personSphere = new THREE.SphereGeometry(1, 12, 8);
-const limbShape = new THREE.CapsuleGeometry(.25, .5, 3, 8);
-const vertical = new THREE.Vector3(0, 1, 0);
-const limbDirection = new THREE.Vector3();
-
-function makePerson(name, adult, color, trousers, longHair = false, dressColor) {
-  const group = new THREE.Group();
-  group.name = name;
-  const outfit = finish(color);
-  const legs = finish(trousers);
-  function oval(surface, x, y, z, width, height, depth) {
-    const part = mesh(group, personSphere, surface, x, y, z);
-    part.scale.set(width, height, depth);
-    return part;
-  }
-  const torso = oval(outfit, 0, .18, 0, adult && !longHair ? .23 : .184, .32, .13);
-  const dress = dressColor ? finish(dressColor) : null;
-  const skirt = dress && mesh(group, new THREE.CylinderGeometry(.145, .275, .45, 16), dress, 0, 0, 0);
-  if (skirt) {
-    skirt.name = 'Dress skirt';
-    skirt.scale.z = .81;
-  }
-  const head = oval(skinTone, 0, .59, .016, .117, .143, .108);
-  const hair = oval(hairTone, 0, .648, -.033, .121, .108, .099);
-  const ponytail = longHair ? oval(hairTone, 0, .48, -.137, .067, .14, .059) : null;
-  const limbs = Array.from({ length: 8 }, (_, i) =>
-    mesh(group, limbShape, i < 4 ? skinTone : legs, 0, 0, 0));
-  const shoes = [-1, 1].map(() => oval(white, 0, 0, 0, .065, .047, .106));
-  group.scale.setScalar(adult ? 1 : .66);
-
-  function segment(part, from, to, radius) {
-    limbDirection.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
-    part.position.set((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2);
-    part.scale.set(radius * 4, limbDirection.length(), radius * 4);
-    part.quaternion.setFromUnitVectors(vertical, limbDirection.normalize());
-  }
-
-  function pose(action, phase = 0) {
-    const seated = action === 'seat' || action === 'swing';
-    const reclined = action === 'lounge';
-    const swimming = action === 'swim';
-    const hip = reclined ? .14 : seated ? .09 : swimming ? -.06 : .81;
-    const tilt = reclined ? -.56 : swimming ? 1.39 : 0;
-    torso.position.set(0, hip + Math.cos(tilt) * .22, Math.sin(tilt) * .22);
-    torso.rotation.x = tilt;
-    if (skirt) {
-      skirt.visible = !swimming;
-      torso.material = swimming ? outfit : dress;
-      skirt.position.set(0, hip + (seated || reclined ? .035 : -.09), seated || reclined ? .185 : .007);
-      skirt.rotation.x = seated || reclined ? -1.40 : .035 * Math.sin(phase);
-    }
-    head.position.set(0, hip + Math.cos(tilt) * .62 + (swimming ? .09 : 0), Math.sin(tilt) * .62 + .025);
-    hair.position.copy(head.position).add(new THREE.Vector3(0, .055, -.045));
-    if (ponytail) ponytail.position.copy(head.position).add(new THREE.Vector3(0, -.11, -.12));
-
-    for (let i = 0; i < 2; i++) {
-      const side = i * 2 - 1;
-      const walking = action === 'walk';
-      const cycle = (phase + i * .5) % 1;
-      const swing = THREE.MathUtils.clamp((cycle - .57) / .43, 0, 1);
-      const travel = walking ? (cycle < .57 ? 1 - 2 * cycle / .57 : -Math.cos(swing * Math.PI)) : 0;
-      const lift = walking ? Math.sin(swing * Math.PI) : 0;
-      const shoulder = [side * .177, hip + Math.cos(tilt) * .38, Math.sin(tilt) * .38];
-      let elbow = [side * .22, hip + .14, -travel * .13];
-      let hand = [side * .22, hip - .055, -travel * .24 + .02];
-      let knee = [side * .094, hip - .41 + lift * .16, travel * .29 + .06];
-      let foot = [side * .105, .055 + lift * .24, travel * .46];
-      if (seated || reclined || swimming) {
-        knee = [side * .10, reclined ? .115 : swimming ? -.13 : .02,
-          reclined || seated ? .34 : -.30];
-        foot = [side * .105, reclined ? .064 : swimming ? -.17 : -.31,
-          reclined ? .70 : swimming ? -.61 : .43];
-      }
-      if (reclined) {
-        elbow = [side * .25, .23, -.10];
-        hand = [side * .22, .20, .17];
-      } else if (swimming) {
-        const stroke = phase + i * Math.PI;
-        elbow = [side * .29, .02 + .095 * Math.sin(stroke), .50 + .17 * Math.cos(stroke)];
-        hand = [side * .31, .02 + .12 * Math.sin(stroke), .65 + .24 * Math.cos(stroke)];
-      } else if (action === 'swing' || action === 'jump' || action === 'fish' || action === 'seat') {
-        const raised = action === 'swing' || action === 'jump';
-        elbow = [side * .26, hip + (raised ? .33 : .19), .15];
-        hand = [side * .28, hip + (raised ? .49 : .17), action === 'fish' ? .36 : .26];
-      }
-      segment(limbs[i * 2], shoulder, elbow, .058);
-      segment(limbs[i * 2 + 1], elbow, hand, .048);
-      segment(limbs[4 + i * 2], [side * .10, hip, 0], knee, .082);
-      segment(limbs[5 + i * 2], knee, foot, .063);
-      shoes[i].position.set(foot[0], foot[1] - .008, foot[2] + .038);
-    }
-  }
-  return { group, pose };
-}
+import { makeFamilyMember } from './custom-character.js';
 
 export function populateFamily(site, estateDetails, groundAt, waterline, pool, random = Math.random) {
   const { playground, boat } = estateDetails;
-  const joey = makePerson('JOEY', true, '#465d81', '#343e46');
-  const sarah = makePerson('SARAH', true, '#356d88', '#c99476', true, '#326fc0');
-  const girl = makePerson('小女孩', false, '#c13238', '#d29b79', true, '#c52c3b');
+  const joey = makeFamilyMember('joey');
+  const sarah = makeFamilyMember('sarah');
+  const girl = makeFamilyMember('viola');
   const family = [joey, sarah, girl];
 
   const wood = finish('#886746');
@@ -134,7 +39,9 @@ export function populateFamily(site, estateDetails, groundAt, waterline, pool, r
     set(person, chairs[seat], 0, .33, -.02, 0, 'lounge');
   }
 
-  const updates = [];
+  const updates = [time => family.forEach(person => {
+    if (person.group.userData.activity === 'stand') person.pose('stand', time * .5);
+  })];
   if (random() < .22) {
     family.forEach((person, index) => {
       set(person, site, 0, 0, 0, Math.PI / 2, 'walk');

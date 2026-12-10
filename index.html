@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width, initial-scale=1"
   /><title>时光之屋 · JoeyHub</title
-  ><link rel="stylesheet" href="src/ui/style.css" />
+  ><link rel="stylesheet" href="src/ui/style.css?v=tree-models-1" />
   <div id="scene" aria-label="可旋转的海滨别墅"></div>
   <div id="girl-interaction-cue" aria-hidden="true" hidden>
     <span>点击查看照片</span>
@@ -14,7 +14,19 @@
     ><button id="open-viola-gallery" type="button" aria-haspopup="dialog">
       照片相框
     </button>
+    <button class="credit-button" type="button" popovertarget="tree-credits">资产署名</button>
   </header>
+  <section id="tree-credits" popover aria-labelledby="tree-credits-title">
+    <h2 id="tree-credits-title">场景模型</h2>
+    <ul>
+      <li><a href="https://sketchfab.com/3d-models/organics-small-tree-81f88945fc274c0da9fea9d777e8beb6">Organics: Small Tree · ZoeChuiYan</a>（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，缩放并调整了叶片透明度）</li>
+      <li><a href="https://sketchfab.com/3d-models/sakura-1c11b84612a247d59af523ef86c96d52">Sakura · CubeModeller</a>（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，缩放并调整了叶片透明度）</li>
+      <li><a href="https://sketchfab.com/3d-models/low-poly-big-old-tree-3d-model-free-0fa336169ce544cd9125cb8103cc228c">Low Poly Big Old Tree · iGauravRajput</a>（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，缩放并合并网格）</li>
+      <li><a href="https://sketchfab.com/3d-models/mystical-x-tree-ii-699116310bfc4dcaae14f0bf9891a6e8">Mystical-[X]-Tree-II · -X-ScornGames</a>（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>，缩放并合并网格）</li>
+      <li><a href="https://sketchfab.com/3d-models/mountain-glacier-b649edc901764e40a7918964d1b76c5d">Mountain Glacier · solararchitect</a>（<a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>，调整了摆放比例）</li>
+    </ul>
+    <button type="button" popovertarget="tree-credits" popovertargetaction="hide">关闭</button>
+  </section>
   <main>
     <p class="eyebrow">PACIFIC NORTHWEST</p>
     <h1>Joey's House<br />of Time</h1>
@@ -31,6 +43,9 @@
     <button data-view="coast" aria-pressed="true">海岸全景</button
     ><button data-view="garden">花园</button
     ><button data-view="terrace">露台</button
+    ><button data-view="livingRoom" aria-pressed="false">客厅</button
+    ><button data-view="bedroom" aria-pressed="false">主卧</button
+    ><button data-view="violaRoom" aria-pressed="false">Viola 的房间</button
     ><button id="light" aria-pressed="false">夜景</button>
   </nav>
   <dialog id="viola-gallery" aria-labelledby="viola-gallery-title">
@@ -64,5 +79,5 @@
       }
     }
   </script>
-  <script type="module" src="src/main.js"></script>
+  <script type="module" src="src/main.js?v=glacier-1"></script>
 </html>

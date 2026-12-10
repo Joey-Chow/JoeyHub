@@ -4,56 +4,21 @@ import { box, dark, finish, mesh, silver } from './primitives.js';
 import { modelY, mooringLine, pickup, yacht } from './vehicles.js';
 
 const canopyGeometry = new THREE.IcosahedronGeometry(1, 1);
-const branchGeometry = new THREE.CylinderGeometry(.62, 1, 1, 7);
-const bark = finish('#59463a');
-const leafMaterial = finish('#ffffff', { roughness: 1 });
-
 function createGarden(estate, groundAt) {
+  const small = 'organics_small_tree.glb';
+  const sakura = 'sakura.glb';
+  const old = 'low_poly_big_old_tree_3d_model_free.glb';
+  const mystical = 'mystical-x-tree-ii.glb';
   const plantings = [
-    ['Japanese maple', -13.4, 2.9, 1.04, ['#ab382c', '#d05237', '#e4774b']],
-    ['Japanese maple', -11.7, -11.0, 1.10, ['#8d332e', '#bd4a35', '#d66a43']],
-    ['Flowering cherry', -14.3, -11.0, 1.27, ['#dc8daa', '#f4b7cb', '#ffe0e9']],
-    ['Flowering cherry', 3.5, -9.8, 1.12, ['#d58caa', '#efaac2', '#ffdae8']],
-    ['Golden birch', -5.1, -11.3, 1.28, ['#9b9b44', '#c6b552', '#ded287']],
-    ['Golden birch', 14.1, -8.8, 1.13, ['#a9a847', '#c1b64b', '#e0cc79']],
-    ['Evergreen', -1.0, -10.6, 1.06, ['#315147', '#3c6b54', '#5e8465']],
-    ['Evergreen', 15.8, 3.8, .90, ['#284f43', '#3a6955', '#52836a']],
+    [old, 'Old tree by the garden', -13.4, 2.9, 3.35, 3.8],
+    [small, 'Small tree by the playground', -11.7, -11.0, 3.6, 3.4],
+    [sakura, 'West garden cherry', -14.3, -11.0, 4.1, 3.5],
+    [sakura, 'East garden cherry', 3.5, -9.8, 4.0, 4.1],
+    [mystical, 'Mystical garden tree', -5.1, -11.3, 4.3, 4.2],
+    [old, 'Old tree by the driveway', 14.1, -8.8, 3.7, 4.5],
+    [small, 'Small tree behind the villa', -1.0, -10.6, 3.6, 3.5],
+    [small, 'Small tree by the side garden', 15.8, 3.8, 3.1, 3.2],
   ];
-  const canopy = [
-    [-.66, 2.24, .13, .95], [.68, 2.38, .12, .91], [0, 2.49, -.66, .91],
-    [.15, 2.44, .62, .86], [-.42, 2.88, -.20, .76], [.49, 2.93, -.19, .74], [0, 3.22, .14, .72],
-  ];
-  const up = new THREE.Vector3(0, 1, 0);
-  for (const [name, x, z, size, colors] of plantings) {
-    const tree = new THREE.Group();
-    tree.name = name;
-    tree.position.set(x, groundAt(x, z) - .04, z);
-    tree.scale.setScalar(size);
-    estate.add(tree);
-    const crown = new THREE.InstancedMesh(canopyGeometry, leafMaterial, canopy.length);
-    const transform = new THREE.Object3D();
-    canopy.forEach(([cx, cy, cz, radius], index) => {
-      transform.position.set(cx, cy, cz);
-      transform.rotation.y = index * 1.3;
-      transform.scale.set(radius, radius * .82, radius * .94);
-      transform.updateMatrix();
-      crown.setMatrixAt(index, transform.matrix);
-      crown.setColorAt(index, new THREE.Color(colors[index % colors.length]));
-    });
-    crown.castShadow = true;
-    crown.receiveShadow = true;
-    tree.add(crown);
-    mesh(tree, branchGeometry, bark, 0, 1.23, 0).scale.set(.15, 2.52, .15);
-    for (const [cx, cy, cz] of canopy.slice(0, 4)) {
-      const root = new THREE.Vector3(0, 1.35, 0);
-      const tip = new THREE.Vector3(cx, cy, cz);
-      const center = root.clone().lerp(tip, .5);
-      const direction = tip.sub(root);
-      const limb = mesh(tree, branchGeometry, bark, center.x, center.y, center.z);
-      limb.scale.set(.072, direction.length(), .072);
-      limb.quaternion.setFromUnitVectors(up, direction.normalize());
-    }
-  }
 
   const pavers = finish('#c8bda3', { roughness: 1 });
   const beds = [
@@ -76,6 +41,7 @@ function createGarden(estate, groundAt) {
       mesh(estate, canopyGeometry, petals, px, base + .17, pz).scale.set(.15, .20, .15);
     }
   }
+  return plantings.map(([file, name, x, z, height, spread]) => ({ file, name, x, y: groundAt(x, z), z, height, spread }));
 }
 
 function createPlayground(estate, groundAt) {
@@ -186,7 +152,7 @@ export function createEstateDetails(groundAt) {
     vehicle.rotation.y = Math.PI / 2;
     estate.add(vehicle);
   }
-  createGarden(estate, groundAt);
+  const garden = createGarden(estate, groundAt);
   const playground = createPlayground(estate, groundAt);
 
   const hedgeRuns = [
@@ -263,5 +229,5 @@ export function createEstateDetails(groundAt) {
   harbor.add(boat);
   mooringLine(harbor, [-2.94, .63, 18.15], [-2.42, .56, 18.67]);
   mooringLine(harbor, [-2.94, .63, 21.0], [-2.30, .58, 22.10]);
-  return { estate, harbor, boat, playground };
+  return { estate, harbor, boat, playground, garden };
 }
