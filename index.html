@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>时光之屋 · JoeyHub</title
+  ><link rel="stylesheet" href="style.css" />
+  <div id="scene" aria-label="可旋转的海滨别墅"></div>
+  <header><strong>JOEYHUB</strong><span>时光之屋</span></header>
+  <main>
+    <p class="eyebrow">PACIFIC NORTHWEST</p>
+    <h1>Joey's House<br />of Time</h1>
+    <p>一座面向太平洋的家。</p>
+  </main>
+  <aside aria-live="polite" id="hint">拖动旋转 · 滚轮或双指缩放</aside>
+  <script>
+    if (location.protocol === "file:") {
+      document.querySelector("#hint").textContent =
+        "请通过本地服务器打开（npm run dev）";
+    }
+  </script>
+  <nav aria-label="场景视角">
+    <button data-view="coast" aria-pressed="true">海岸全景</button
+    ><button data-view="garden">花园</button
+    ><button data-view="terrace">露台</button
+    ><button id="light" aria-pressed="false">夜景</button>
+  </nav>
+  <script type="importmap">
+    { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+  </script>
+  <script type="module" src="scene.js?v=pool-playground-1"></script>
+</html>
