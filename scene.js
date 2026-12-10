@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createVilla } from './villa.js';
-import { createEstateDetails } from './estate.js?v=pool-playground-1';
+import { addGardenDog, createEstateDetails, populateFamily } from './estate.js?v=garden-dog-1';
 import { GLTFLoader } from './node_modules/three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from './node_modules/three/examples/jsm/controls/OrbitControls.js';
 
@@ -146,18 +146,19 @@ coastline.setIndex(coastIndices);
 coastline.computeVertexNormals();
 const terrain = mesh(coastline, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 0, 0, 0, false);
 const groundRay = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
-const { estate, harbor, updatePlayground } = createEstateDetails((x, z) => {
+function groundAt(x, z) {
   groundRay.ray.origin.set(x, 20, z);
   return groundRay.intersectObject(terrain, false)[0].point.y - site.position.y;
-});
-site.add(estate);
-scene.add(harbor);
+}
+const estateDetails = createEstateDetails(groundAt);
+site.add(estateDetails.estate);
+scene.add(estateDetails.harbor);
 
 box(15, .24, 8.4, concrete, -1.8, 1.28, -1.55);
 const villa = createVilla();
 site.add(villa.group);
 box(5.8, .24, 2.2, cedar, -4.7, 1.34, 3.7);
-for (let i = 0; i < 8; i++) box(.68, .08, .33, stone, 9.3 + i * .53, 1.23, 2.67 + i * .24);
+for (let i = 0; i < 8; i++) box(.68, .08, .33, stone, 11.0 + i * .53, 1.23, 2.67 + i * .24);
 // The boardwalk descends from the rock shelf to the sand, then becomes a pier.
 for (let i = 0; i < 28; i++) {
   const z = 7 + i * .53;
@@ -226,12 +227,103 @@ for (const [geometry, color, height] of treeParts) {
   });
   scene.add(forest);
 }
-const figures = [[9.3,1.2,3.2,'#ce866a'],[-5.9,1.46,3.7,'#d2b882']];
-for (const [x, y, z, color] of figures) {
-  box(.31, .43, .24, material(color), x, y + .48, z);
-  mesh(new THREE.SphereGeometry(.13, 12, 8), material('#c69474'), x, y + .85, z, true, site);
-  for (const offset of [-.075, .075]) box(.1, .28, .13, dark, x + offset, y + .15, z);
+const { update: updateFamily, girl } = populateFamily(site, estateDetails, groundAt, waterline, {
+  x: poolX, z: poolZ, width: poolWidth,
+});
+
+const updateDog = addGardenDog(estateDetails.estate, groundAt);
+const interactionCue = document.querySelector('#girl-interaction-cue');
+const cueCenter = new THREE.Vector3();
+const cueTop = new THREE.Vector3();
+const cueBottom = new THREE.Vector3();
+let hoverPointer;
+let lastHoverCheck = -Infinity;
+
+const canvas = renderer.domElement;
+const picker = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const girlBounds = new THREE.Box3();
+const girlCenter = new THREE.Vector3();
+const hitAnchor = new THREE.Vector3();
+const projectedAnchor = new THREE.Vector3();
+
+function isGirlVisibleAt(distance) {
+  picker.far = distance;
+  const blocked = picker.intersectObjects(scene.children, true).some(item =>
+    item.distance < distance - .015 && item.object.visible &&
+    !item.object.material?.transparent && !girl.getObjectById(item.object.id));
+  picker.far = Infinity;
+  return !blocked;
 }
+
+function isNearGirl(event, rect) {
+  girlBounds.setFromObject(girl).getCenter(girlCenter);
+  const radius = event.pointerType === 'touch' ? 24 : 17;
+  for (const height of [.24, .52, .82]) {
+    hitAnchor.copy(girlCenter);
+    hitAnchor.y = THREE.MathUtils.lerp(girlBounds.min.y, girlBounds.max.y, height);
+    projectedAnchor.copy(hitAnchor).project(camera);
+    if (Math.abs(projectedAnchor.x) > 1 || Math.abs(projectedAnchor.y) > 1 ||
+        projectedAnchor.z < -1 || projectedAnchor.z > 1) continue;
+    const x = rect.left + (projectedAnchor.x + 1) * rect.width / 2;
+    const y = rect.top + (1 - projectedAnchor.y) * rect.height / 2;
+    if (Math.hypot(event.clientX - x, event.clientY - y) > radius) continue;
+    pointer.set(projectedAnchor.x, projectedAnchor.y);
+    picker.setFromCamera(pointer, camera);
+    if (isGirlVisibleAt(hitAnchor.distanceTo(picker.ray.origin))) return true;
+  }
+  return false;
+}
+
+function updateInteractionCue(milliseconds) {
+  const rect = canvas.getBoundingClientRect();
+  if (!hoverPointer || press || document.querySelector('#viola-gallery').open) {
+    interactionCue.hidden = true;
+  } else if (milliseconds - lastHoverCheck >= 60) {
+    interactionCue.hidden = !isNearGirl(hoverPointer, rect);
+    lastHoverCheck = milliseconds;
+  }
+  canvas.style.cursor = interactionCue.hidden ? '' : 'pointer';
+  if (interactionCue.hidden) return;
+  girlBounds.setFromObject(girl).getCenter(girlCenter);
+  cueCenter.copy(girlCenter).project(camera);
+  cueTop.copy(girlCenter).setY(girlBounds.max.y).project(camera);
+  cueBottom.copy(girlCenter).setY(girlBounds.min.y).project(camera);
+  const height = Math.max(40, Math.abs(cueTop.y - cueBottom.y) * rect.height / 2 + 24);
+  interactionCue.style.left = `${rect.left + (cueCenter.x + 1) * rect.width / 2}px`;
+  interactionCue.style.top = `${rect.top + (1 - cueCenter.y) * rect.height / 2}px`;
+  interactionCue.style.width = `${Math.max(36, height * .64)}px`;
+  interactionCue.style.height = `${height}px`;
+}
+
+let press;
+canvas.addEventListener('pointerleave', () => { hoverPointer = undefined; });
+canvas.addEventListener('pointerdown', event => {
+  press = event.isPrimary && event.button === 0
+    ? { id: event.pointerId, x: event.clientX, y: event.clientY }
+    : undefined;
+});
+canvas.addEventListener('pointermove', event => {
+  hoverPointer = event.pointerType === 'mouse' && event.buttons === 0 ? event : undefined;
+  if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 7) {
+    press = undefined;
+  }
+});
+canvas.addEventListener('pointercancel', () => { press = undefined; });
+canvas.addEventListener('pointerup', event => {
+  if (press?.id !== event.pointerId) return;
+  const distance = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+  press = undefined;
+  if (distance > 7) return;
+  const rect = canvas.getBoundingClientRect();
+  pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
+    1 - (event.clientY - rect.top) / rect.height * 2);
+  picker.setFromCamera(pointer, camera);
+  const hit = picker.intersectObject(girl, true).find(item => item.object.visible);
+  if ((hit && isGirlVisibleAt(hit.distance)) || isNearGirl(event, rect)) {
+    document.querySelector('#open-viola-gallery').click();
+  }
+});
 
 const loader = new GLTFLoader();
 const modelSets = [
@@ -304,7 +396,10 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 renderer.setAnimationLoop(milliseconds => {
   const seconds = reducedMotion ? 0 : milliseconds / 1000;
   water.uniforms.time.value = seconds;
-  updatePlayground(seconds);
+  if (!reducedMotion) {
+    updateFamily(seconds);
+    updateDog(seconds);
+  }
   if (destination) {
     const [position, focus] = destination;
     const blend = reducedMotion ? 1 : .065;
@@ -314,4 +409,5 @@ renderer.setAnimationLoop(milliseconds => {
   }
   controls.update();
   renderer.render(scene, camera);
+  updateInteractionCue(milliseconds);
 });

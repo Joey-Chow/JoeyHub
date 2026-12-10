@@ -248,10 +248,7 @@ function createPlayground(estate, groundAt) {
   const teal = finish('#377e7e');
   const yellow = finish('#e1a84a');
   const peach = finish('#d46c52');
-  const skin = finish('#d4a180');
-  const hair = finish('#50392e');
   const pole = new THREE.CylinderGeometry(1, 1, 1, 10);
-  const sphere = new THREE.SphereGeometry(1, 12, 8);
   const up = new THREE.Vector3(0, 1, 0);
   function beam(parent, material, from, to, radius) {
     const start = new THREE.Vector3(...from);
@@ -277,21 +274,6 @@ function createPlayground(estate, groundAt) {
     beam(trampoline, silver, [px, .03, pz], [px, .51, pz], .045);
   }
 
-  const girl = new THREE.Group();
-  girl.name = 'Girl on trampoline';
-  girl.position.set(0, matHeight, 0);
-  trampoline.add(girl);
-  box(girl, peach, 0, .52, 0, .29, .31, .19);
-  mesh(girl, new THREE.CylinderGeometry(.13, .205, .19, 12), peach, 0, .32, 0);
-  mesh(girl, sphere, skin, 0, .78, .015).scale.set(.119, .143, .117);
-  mesh(girl, sphere, hair, 0, .84, -.041).scale.set(.123, .108, .104);
-  mesh(girl, sphere, hair, .1, .755, -.12).scale.set(.067, .102, .059);
-  for (const side of [-1, 1]) {
-    beam(girl, skin, [side * .125, .61, 0], [side * .34, .74, .05], .039);
-    beam(girl, skin, [side * .09, .29, 0], [side * .10, .075, .018], .048);
-    box(girl, white, side * .10, .035, .052, .12, .07, .16);
-  }
-
   const swing = new THREE.Group();
   swing.name = 'Two-seat swing set';
   swing.position.set(.92, 0, -1.73);
@@ -302,12 +284,16 @@ function createPlayground(estate, groundAt) {
     }
   }
   beam(swing, teal, [-1.47, 2.25, 0], [1.47, 2.25, 0], .061);
-  for (const seat of [-.61, .61]) {
+  const swingSeats = [-.61, .61].map(x => {
+    const seat = new THREE.Group();
+    seat.position.set(x, 2.20, 0);
+    swing.add(seat);
     for (const offset of [-.22, .22]) {
-      beam(swing, silver, [seat + offset, .55, .06], [seat + offset, 2.20, 0], .012);
+      beam(seat, silver, [offset, -1.65, .06], [offset, 0, 0], .012);
     }
-    box(swing, yellow, seat, .53, .06, .52, .08, .27);
-  }
+    box(seat, yellow, 0, -1.67, .06, .52, .08, .27);
+    return seat;
+  });
 
   const slide = new THREE.Group();
   slide.name = 'Slide and ladder';
@@ -329,10 +315,7 @@ function createPlayground(estate, groundAt) {
   }
   box(slide, peach, 0, .153, 1.69, .62, .07, .36);
 
-  return time => {
-    const jump = Math.sin(time * 3.5);
-    girl.position.y = matHeight + Math.max(0, jump) * .36;
-  };
+  return { trampoline, matHeight, swingSeats, slide };
 }
 
 export function createEstateDetails(groundAt) {
@@ -361,7 +344,7 @@ export function createEstateDetails(groundAt) {
     estate.add(vehicle);
   }
   createGarden(estate, groundAt);
-  const updatePlayground = createPlayground(estate, groundAt);
+  const playground = createPlayground(estate, groundAt);
 
   const hedgeRuns = [
     [left, back, right, back], [left, back, left, front],
@@ -437,5 +420,287 @@ export function createEstateDetails(groundAt) {
   harbor.add(boat);
   mooringLine(harbor, [-2.94, .63, 18.15], [-2.42, .56, 18.67]);
   mooringLine(harbor, [-2.94, .63, 21.0], [-2.30, .58, 22.10]);
-  return { estate, harbor, updatePlayground };
+  return { estate, harbor, boat, playground };
+}
+
+const skinTone = finish('#d7a17e');
+const hairTone = finish('#453329');
+const personSphere = new THREE.SphereGeometry(1, 12, 8);
+const limbShape = new THREE.CapsuleGeometry(.25, .5, 3, 8);
+const vertical = new THREE.Vector3(0, 1, 0);
+const limbDirection = new THREE.Vector3();
+
+function makePerson(name, adult, color, trousers, longHair = false, dressColor) {
+  const group = new THREE.Group();
+  group.name = name;
+  const outfit = finish(color);
+  const legs = finish(trousers);
+  function oval(surface, x, y, z, width, height, depth) {
+    const part = mesh(group, personSphere, surface, x, y, z);
+    part.scale.set(width, height, depth);
+    return part;
+  }
+  const torso = oval(outfit, 0, .18, 0, adult && !longHair ? .23 : .184, .32, .13);
+  const dress = dressColor ? finish(dressColor) : null;
+  const skirt = dress && mesh(group, new THREE.CylinderGeometry(.145, .275, .45, 16), dress, 0, 0, 0);
+  if (skirt) {
+    skirt.name = 'Dress skirt';
+    skirt.scale.z = .81;
+  }
+  const head = oval(skinTone, 0, .59, .016, .117, .143, .108);
+  const hair = oval(hairTone, 0, .648, -.033, .121, .108, .099);
+  const ponytail = longHair ? oval(hairTone, 0, .48, -.137, .067, .14, .059) : null;
+  const limbs = Array.from({ length: 8 }, (_, i) =>
+    mesh(group, limbShape, i < 4 ? skinTone : legs, 0, 0, 0));
+  const shoes = [-1, 1].map(() => oval(white, 0, 0, 0, .065, .047, .106));
+  group.scale.setScalar(adult ? 1 : .66);
+
+  function segment(part, from, to, radius) {
+    limbDirection.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]);
+    part.position.set((from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2);
+    part.scale.set(radius * 4, limbDirection.length(), radius * 4);
+    part.quaternion.setFromUnitVectors(vertical, limbDirection.normalize());
+  }
+
+  function pose(action, phase = 0) {
+    const seated = action === 'seat' || action === 'swing';
+    const reclined = action === 'lounge';
+    const swimming = action === 'swim';
+    const hip = reclined ? .14 : seated ? .09 : swimming ? -.06 : .81;
+    const tilt = reclined ? -.56 : swimming ? 1.39 : 0;
+    torso.position.set(0, hip + Math.cos(tilt) * .22, Math.sin(tilt) * .22);
+    torso.rotation.x = tilt;
+    if (skirt) {
+      skirt.visible = !swimming;
+      torso.material = swimming ? outfit : dress;
+      skirt.position.set(0, hip + (seated || reclined ? .035 : -.09), seated || reclined ? .185 : .007);
+      skirt.rotation.x = seated || reclined ? -1.40 : .035 * Math.sin(phase);
+    }
+    head.position.set(0, hip + Math.cos(tilt) * .62 + (swimming ? .09 : 0), Math.sin(tilt) * .62 + .025);
+    hair.position.copy(head.position).add(new THREE.Vector3(0, .055, -.045));
+    if (ponytail) ponytail.position.copy(head.position).add(new THREE.Vector3(0, -.11, -.12));
+
+    for (let i = 0; i < 2; i++) {
+      const side = i * 2 - 1;
+      const walking = action === 'walk';
+      const cycle = (phase + i * .5) % 1;
+      const swing = THREE.MathUtils.clamp((cycle - .57) / .43, 0, 1);
+      const travel = walking ? (cycle < .57 ? 1 - 2 * cycle / .57 : -Math.cos(swing * Math.PI)) : 0;
+      const lift = walking ? Math.sin(swing * Math.PI) : 0;
+      const shoulder = [side * .177, hip + Math.cos(tilt) * .38, Math.sin(tilt) * .38];
+      let elbow = [side * .22, hip + .14, -travel * .13];
+      let hand = [side * .22, hip - .055, -travel * .24 + .02];
+      let knee = [side * .094, hip - .41 + lift * .16, travel * .29 + .06];
+      let foot = [side * .105, .055 + lift * .24, travel * .46];
+      if (seated || reclined || swimming) {
+        knee = [side * .10, reclined ? .115 : swimming ? -.13 : .02,
+          reclined || seated ? .34 : -.30];
+        foot = [side * .105, reclined ? .064 : swimming ? -.17 : -.31,
+          reclined ? .70 : swimming ? -.61 : .43];
+      }
+      if (reclined) {
+        elbow = [side * .25, .23, -.10];
+        hand = [side * .22, .20, .17];
+      } else if (swimming) {
+        const stroke = phase + i * Math.PI;
+        elbow = [side * .29, .02 + .095 * Math.sin(stroke), .50 + .17 * Math.cos(stroke)];
+        hand = [side * .31, .02 + .12 * Math.sin(stroke), .65 + .24 * Math.cos(stroke)];
+      } else if (action === 'swing' || action === 'jump' || action === 'fish' || action === 'seat') {
+        const raised = action === 'swing' || action === 'jump';
+        elbow = [side * .26, hip + (raised ? .33 : .19), .15];
+        hand = [side * .28, hip + (raised ? .49 : .17), action === 'fish' ? .36 : .26];
+      }
+      segment(limbs[i * 2], shoulder, elbow, .058);
+      segment(limbs[i * 2 + 1], elbow, hand, .048);
+      segment(limbs[4 + i * 2], [side * .10, hip, 0], knee, .082);
+      segment(limbs[5 + i * 2], knee, foot, .063);
+      shoes[i].position.set(foot[0], foot[1] - .008, foot[2] + .038);
+    }
+  }
+  return { group, pose };
+}
+
+export function populateFamily(site, estateDetails, groundAt, waterline, pool, random = Math.random) {
+  const { playground, boat } = estateDetails;
+  const joey = makePerson('JOEY', true, '#465d81', '#343e46');
+  const sarah = makePerson('SARAH', true, '#356d88', '#c99476', true, '#326fc0');
+  const girl = makePerson('小女孩', false, '#c13238', '#d29b79', true, '#c52c3b');
+  const family = [joey, sarah, girl];
+
+  const wood = finish('#886746');
+  const cushion = finish('#f2e8d4');
+  const deck = finish('#d5c6ab');
+  const chairs = [3.72, 4.92, 6.12].map((z, index) => {
+    const chair = new THREE.Group();
+    chair.name = 'Pool lounger ' + (index + 1);
+    chair.position.set(pool.x + pool.width / 2 + 1.28, 1.33, z);
+    chair.rotation.y = -Math.PI / 2;
+    site.add(chair);
+    box(chair, wood, 0, .115, .08, .71, .20, 1.72);
+    box(chair, cushion, 0, .259, .31, .65, .139, 1.23);
+    box(chair, cushion, 0, .397, -.47, .65, .135, .73).rotation.x = .56;
+    return chair;
+  });
+  box(site, deck, chairs[0].position.x, 1.225, 4.92, 2.12, .21, 3.77);
+
+  function set(person, parent, x, y, z, heading, action) {
+    parent.add(person.group);
+    person.group.position.set(x, y, z);
+    person.group.rotation.y = heading;
+    person.group.userData.activity = action;
+    person.pose(action);
+  }
+  function chairPose(person, seat) {
+    set(person, chairs[seat], 0, .33, -.02, 0, 'lounge');
+  }
+
+  const updates = [];
+  if (random() < .22) {
+    family.forEach((person, index) => {
+      set(person, site, 0, 0, 0, Math.PI / 2, 'walk');
+      updates.push(time => {
+        const angle = time * .052;
+        const travel = Math.sin(angle);
+        const x = 14 + 11.5 * travel + index * 1.15;
+        const z = waterline(x) - 2.65 - index * .28;
+        person.group.position.set(x, groundAt(x, z), z);
+        const direction = Math.cos(angle) >= 0 ? 1 : -1;
+        person.group.rotation.y = Math.atan2(direction, (waterline(x + .5) - waterline(x - .5)) * direction);
+        const distance = 11.5 * (2 * Math.floor((angle + Math.PI / 2) / Math.PI) + travel * direction);
+        person.pose('walk', distance / (1.30 * person.group.scale.x) + index * .18);
+      });
+    });
+  } else {
+    const joeyActivity = Math.floor(random() * 3);
+    const sarahActivity = Math.floor(random() * 3);
+    const girlActivity = Math.floor(random() * 3);
+    if (joeyActivity === 0) {
+      set(joey, boat, -.15, 1.035, 2.42, 0, 'fish');
+      const rod = mesh(boat, new THREE.CylinderGeometry(.013, .024, 1.68, 8), dark, .13, 2.38, 3.54);
+      rod.rotation.x = 1.12;
+      mooringLine(boat, [.13, 2.745, 4.30], [.14, .045, 4.69]);
+    } else if (joeyActivity === 1) {
+      set(joey, site, -10.80, 0, 4.8, 0, 'walk');
+      updates.push(time => {
+        const angle = time * .38;
+        const travel = Math.sin(angle);
+        const z = 4.35 + 1.10 * travel;
+        joey.group.position.set(-10.6, groundAt(-10.6, z), z);
+        const direction = Math.cos(angle) >= 0 ? 1 : -1;
+        joey.group.rotation.y = direction > 0 ? 0 : Math.PI;
+        const distance = 1.10 * (2 * Math.floor((angle + Math.PI / 2) / Math.PI) + travel * direction);
+        joey.pose('walk', distance / 1.30);
+      });
+    } else {
+      chairPose(joey, 0);
+    }
+
+    if (sarahActivity === 0) {
+      set(sarah, site, pool.x, 1.46, pool.z, Math.PI / 2, 'swim');
+      updates.push(time => {
+        sarah.group.position.x = pool.x + (pool.width / 2 - 1.12) * Math.sin(time * .32);
+        sarah.group.position.y = 1.46 + .027 * Math.sin(time * 5);
+        sarah.group.rotation.y = Math.cos(time * .32) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+        sarah.pose('swim', time * 5);
+      });
+    } else if (sarahActivity === 1) {
+      set(sarah, site, 3.42, 4.13, 2.26, -.24, 'stand');
+    } else {
+      chairPose(sarah, 2);
+    }
+
+    if (girlActivity === 0) {
+      const { trampoline, matHeight } = playground;
+      set(girl, trampoline, 0, matHeight, 0, .3, 'jump');
+      updates.push(time => {
+        girl.group.position.y = matHeight + Math.max(0, Math.sin(time * 3.5)) * .36;
+      });
+    } else if (girlActivity === 1) {
+      const seat = playground.swingSeats[0];
+      set(girl, seat, 0, -1.68, .04, 0, 'swing');
+      updates.push(time => {
+        seat.rotation.x = -.47 * Math.sin(time * 2.15);
+      });
+    } else {
+      set(girl, playground.slide, 0, 1.18, .23, 0, 'seat');
+      updates.push(time => {
+        const travel = THREE.MathUtils.smoothstep(time % 4.1, .30, 2.45);
+        girl.group.position.set(0, 1.18 - 1.01 * travel, .23 + 1.43 * travel);
+      });
+    }
+  }
+
+  function update(time) {
+    for (const step of updates) step(time);
+  }
+  update(0);
+  return { update, girl: girl.group };
+}
+
+export function addGardenDog(estate, groundAt) {
+  const dog = new THREE.Group();
+  dog.name = 'Garden dog';
+  estate.add(dog);
+
+  const coat = finish('#b17542');
+  const muzzle = finish('#e0b887');
+  const collar = finish('#477984');
+  function oval(parent, material, x, y, z, sx, sy, sz) {
+    const part = mesh(parent, personSphere, material, x, y, z);
+    part.scale.set(sx, sy, sz);
+    return part;
+  }
+
+  oval(dog, coat, 0, .50, 0, .225, .25, .49);
+  oval(dog, muzzle, 0, .49, .28, .18, .22, .22);
+  oval(dog, collar, 0, .65, .32, .177, .058, .158).rotation.x = .42;
+  oval(dog, coat, 0, .79, .43, .18, .175, .21);
+  oval(dog, muzzle, 0, .725, .605, .123, .089, .155);
+  oval(dog, dark, 0, .747, .728, .053, .044, .037);
+
+  const legs = [];
+  for (const side of [-1, 1]) {
+    oval(dog, dark, side * .117, .818, .548, .026, .029, .024);
+    oval(dog, coat, side * .15, .76, .409, .068, .154, .077).rotation.z = side * .29;
+    for (const end of [-1, 1]) {
+      const leg = new THREE.Group();
+      leg.position.set(side * .145, .41, end * .27);
+      dog.add(leg);
+      oval(leg, coat, 0, -.145, 0, .062, .185, .063);
+      oval(leg, muzzle, 0, -.31, .032, .063, .056, .095);
+      legs.push({ leg, phase: side === end ? 0 : Math.PI });
+    }
+  }
+  const tail = new THREE.Group();
+  tail.position.set(0, .59, -.40);
+  dog.add(tail);
+  oval(tail, coat, 0, .12, -.14, .052, .060, .19).rotation.x = .58;
+
+  // Loop around the rear lawn and through the open lawn beside the garden beds.
+  const waypoints = [
+    [-10.1, -6.7], [-9.4, -8.2], [-8.4, -10.0], [-8.8, -12.35], [-5.8, -12.95],
+    [-2.6, -12.55], [1.3, -12.9], [5.0, -12.15], [8.8, -11.2], [12.9, -11.3],
+    [15.9, -10.5], [16.2, -7.5], [12.3, -6.2], [9.75, -6.5], [7.3, -8.25],
+    [4.4, -7.0], [1.5, -7.1], [-.8, -8.0], [-3.2, -6.7], [-6.3, -7.15], [-8.9, -6.35],
+  ];
+  const route = new THREE.CatmullRomCurve3(
+    waypoints.map(([x, z]) => new THREE.Vector3(x, 0, z)), true, 'centripetal',
+  );
+  const routeLength = route.getLength();
+  const position = new THREE.Vector3();
+  const tangent = new THREE.Vector3();
+
+  function update(time) {
+    const distance = time * 1.9;
+    const progress = (distance % routeLength) / routeLength;
+    route.getPointAt(progress, position);
+    route.getTangentAt(progress, tangent);
+    const phase = distance * 8;
+    dog.position.set(position.x, groundAt(position.x, position.z) + .035 * (1 - Math.cos(phase * 2)), position.z);
+    dog.rotation.y = Math.atan2(tangent.x, tangent.z);
+    for (const { leg, phase: offset } of legs) leg.rotation.x = Math.sin(phase + offset) * .64;
+    tail.rotation.y = Math.sin(time * 10) * .42;
+  }
+  update(0);
+  return update;
 }

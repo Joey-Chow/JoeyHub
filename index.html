@@ -4,9 +4,10 @@
     name="viewport"
     content="width=device-width, initial-scale=1"
   /><title>时光之屋 · JoeyHub</title
-  ><link rel="stylesheet" href="style.css" />
+  ><link rel="stylesheet" href="style.css?v=garden-dog-1" />
   <div id="scene" aria-label="可旋转的海滨别墅"></div>
-  <header><strong>JOEYHUB</strong><span>时光之屋</span></header>
+  <div id="girl-interaction-cue" aria-hidden="true" hidden><span>点击查看照片</span></div>
+  <header><strong>JOEYHUB</strong><span>时光之屋</span><button id="open-viola-gallery" type="button" aria-haspopup="dialog">照片相框</button></header>
   <main>
     <p class="eyebrow">PACIFIC NORTHWEST</p>
     <h1>Joey's House<br />of Time</h1>
@@ -25,8 +26,27 @@
     ><button data-view="terrace">露台</button
     ><button id="light" aria-pressed="false">夜景</button>
   </nav>
+  <dialog id="viola-gallery" aria-labelledby="viola-gallery-title">
+    <div class="gallery-frame">
+      <div class="gallery-bar">
+        <button type="button" id="gallery-back" hidden>← 返回相框</button>
+        <h2 id="viola-gallery-title">Viola 的照片</h2>
+        <form method="dialog"><button type="submit" aria-label="关闭相框">×</button></form>
+      </div>
+      <div id="gallery-prints" class="gallery-prints"></div>
+      <div id="gallery-viewer" class="gallery-viewer" hidden>
+        <img id="gallery-photo" alt="" />
+        <div class="gallery-controls">
+          <button type="button" id="gallery-previous" aria-label="上一张">←</button>
+          <p id="gallery-count" aria-live="polite"></p>
+          <button type="button" id="gallery-next" aria-label="下一张">→</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <script type="module" src="gallery.js?v=2"></script>
   <script type="importmap">
     { "imports": { "three": "./node_modules/three/build/three.module.js" } }
   </script>
-  <script type="module" src="scene.js?v=pool-playground-1"></script>
+  <script type="module" src="scene.js?v=garden-dog-1"></script>
 </html>
