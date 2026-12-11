@@ -2,7 +2,7 @@
 
 ## 视觉方向
 
-西温海岸风格的虚拟家庭别墅。按参考图建模的三层现代住宅，包含错落的白色体块、深灰平屋檐、木饰面、转角落地窗、石柱门廊及玻璃栏杆。长沙滩沿连续的海岸线延伸，别墅、花园和泳池坐在面海的岩台上。木栈道从岩台下到沙滩，再向水面延伸成码头。宽阔的院子用树篱围合，内有樱花、观赏树、步道和儿童游乐角。游乐角有蹦床、双座秋千和滑梯，小女孩会在蹦床、秋千和滑梯之间随机切换。别墅后方是针叶林和冰川雪山。日景为蓝天白云，夜景用暖光照亮露台。
+西温海岸风格的虚拟家庭别墅。按参考图建模的三层现代住宅，包含错落的白色体块、深灰平屋檐、木饰面、转角落地窗、石柱门廊及玻璃栏杆。海面位于别墅前方，另外三侧为连续陆地和丘陵，长沙滩沿海岸线延伸，别墅、花园和泳池坐在面海的岩台上。木栈道从岩台下到沙滩，再向水面延伸成码头。宽阔的院子用树篱围合，内有樱花、观赏树、步道和儿童游乐角。游乐角有蹦床、双座秋千和滑梯，小女孩会在蹦床、秋千和滑梯之间随机切换。别墅后方的草地覆盖针叶林，远处是加高、加宽的冰川雪山。日景为蓝天白云，夜景用暖光照亮露台。
 
 ## 当前原型
 
@@ -11,7 +11,7 @@
 - 每次载入随机安排 Joey、Sarah 和小女孩的活动，也有机会看到三人一起沿沙滩散步。泳池旁有三把躺椅。
 - 鼠标或触控旋转与缩放。可直接切换海岸、花园、露台视角。
 - 日景与夜景切换。遵循系统减少动态效果设置。
-- 点击小女孩或「照片相框」打开照片。语音和其他家庭资料可作为后续互动内容接入。
+- 点击 Viola 小人、人物边框或顶部「Viola」打开照片。点击 Joey 小人、人物边框或顶部「Joey」进入当前网站的 `/joey/`，点击简介左上角「Joey Chow」返回当前网站的首页。
 
 ## 视觉制作顺序
 
@@ -32,7 +32,7 @@
 | `src/ui/` | 照片相框与页面样式 |
 | `assets/` | 浏览器读取的 GLB、照片和缩略图 |
 
-新增用代码生成的对象时，把生成函数放在 `src/models/`，再到 `src/main.js` 组装。导入的 GLB、贴图和音频放在 `assets/`。现有照片互动通过 `bindHotspot` 配置对象、提示元素和点击回调，可用同样的方式为其他对象接入互动。
+新增用代码生成的对象时，把生成函数放在 `src/models/`，再到 `src/main.js` 组装。导入的 GLB、贴图和音频放在 `assets/`。通过 `bindHotspots` 配置可点击对象、边框提示元素和点击回调。
 
 ## 模型来源
 
@@ -40,11 +40,18 @@
 |---|---|---|
 | `assets/mountain_glacier.glb` | [Mountain Glacier · solararchitect](https://sketchfab.com/3d-models/mountain-glacier-b649edc901764e40a7918964d1b76c5d) | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 
-模型由 Three.js 的 GLTFLoader 从项目目录读取。冰川模型加载一次，摆放在针叶林后方。白天的蓝天和云由 `src/scene/sky.js` 生成。
+模型由 Three.js 的 GLTFLoader 从项目目录读取。冰川模型调整了摆放比例，摆放在针叶林后方。白天的蓝天和云由 `src/scene/sky.js` 生成。
 
 ### 树木
 
-围栏外的针叶林由 `src/scene/coast.js` 用几何体生成，以四批实例绘制。院内 8 处树木使用 `assets/tree/inside/` 内的四款模型。庭院树按原有种植位置缩放，同款模型共享几何和材质。来源与许可列在页面「资产署名」。
+围栏外的针叶林由 `src/scene/coast.js` 用几何体生成，以四批实例绘制。院内 8 处树木使用 `assets/tree/inside/` 内的四款模型。庭院树按原有种植位置缩放，同款模型共享几何和材质。
+
+| 来源 | 许可 | 修改 |
+|---|---|---|
+| [Organics: Small Tree · ZoeChuiYan](https://sketchfab.com/3d-models/organics-small-tree-81f88945fc274c0da9fea9d777e8beb6) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 缩放，调整叶片透明度 |
+| [Sakura · CubeModeller](https://sketchfab.com/3d-models/sakura-1c11b84612a247d59af523ef86c96d52) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 缩放，调整叶片透明度 |
+| [Low Poly Big Old Tree · iGauravRajput](https://sketchfab.com/3d-models/low-poly-big-old-tree-3d-model-free-0fa336169ce544cd9125cb8103cc228c) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 缩放，合并网格 |
+| [Mystical-[X]-Tree-II · -X-ScornGames](https://sketchfab.com/3d-models/mystical-x-tree-ii-699116310bfc4dcaae14f0bf9891a6e8) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 缩放，合并网格 |
 
 ## 技术栈和运行
 
@@ -52,14 +59,19 @@
 
 ```sh
 npm ci
+npm --prefix joey ci
 npm run dev
 ```
 
-打开 http://127.0.0.1:4173/ 。后续模型采用 Blender 与 glTF/GLB。家庭内容接入后再增加身份认证和私有媒体存储。
+打开 http://127.0.0.1:4173/ 。开发服务器从项目根目录提供首页，从 `joey/dist/` 提供 `/joey/`。每次启动会重新构建 Joey 简介。编辑简介期间，在另一个终端运行 `npm --prefix joey run build -- --watch`，构建结束后刷新浏览器即可查看修改。
 
 ## Hostinger 部署
 
-以静态站点上传 `index.html`、`src/` 与需要公开的 `assets/`，保持目录层级。如果使用先前部署包中的 `vendor/three/`，将部署副本 `index.html` 的 import map 中两处 `./node_modules/three/` 改为 `./vendor/three/`。Three.js 的附加模块通过同一份 import map 解析。
+按上面的步骤安装两处依赖后，在 JoeyHub 项目根目录运行 `npm run build`。生成的 `dist/` 包含首页、场景资源、Three.js 和 `joey/` 简介。每次成功构建都会更新整个 `dist/`。
+
+把 `dist/` **里面的内容**上传到 Hostinger 的网站根目录 `public_html/`，保持 `index.html`、`joey/`、`assets/`、`src/` 和 `vendor/` 的相对位置。如果同一个 `public_html/` 里还托管了其他项目，只更新 JoeyHub 对应的文件和目录。
+
+可通过 `python3 -m http.server 4173 --bind 127.0.0.1 --directory dist` 在本地预览部署产物。Joey 简介的环境变量配置见 `joey/README.md`。
 
 ### 顶层主卧
 

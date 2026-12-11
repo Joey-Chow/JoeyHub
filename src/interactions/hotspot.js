@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 
-export function bindHotspot({ scene, camera, canvas, target, interactionCue, isPaused, activate }) {
-  interactionCue.dataset.sceneHotspot = '';
+export function bindHotspots({ scene, camera, canvas, hotspots, isPaused }) {
   const cueCenter = new THREE.Vector3();
   const cueTop = new THREE.Vector3();
   const cueBottom = new THREE.Vector3();
   let hoverPointer;
+  let activeHotspot;
   let lastHoverCheck = -Infinity;
 
   const picker = new THREE.Raycaster();
@@ -15,7 +15,7 @@ export function bindHotspot({ scene, camera, canvas, target, interactionCue, isP
   const hitAnchor = new THREE.Vector3();
   const projectedAnchor = new THREE.Vector3();
 
-  function isTargetVisibleAt(distance) {
+  function isTargetVisibleAt(target, distance) {
     picker.far = distance;
     const blocked = picker.intersectObjects(scene.children, true).some(item =>
       item.distance < distance - .015 && item.object.visible &&
@@ -24,11 +24,11 @@ export function bindHotspot({ scene, camera, canvas, target, interactionCue, isP
     return !blocked;
   }
 
-  function isNearTarget(event, rect) {
+  function isNearTarget(target, event, rect) {
     targetBounds.setFromObject(target);
     if (targetBounds.isEmpty()) return false;
     targetBounds.getCenter(targetCenter);
-    const radius = event.pointerType === 'touch' ? 24 : 17;
+    const radius = event?.pointerType === 'touch' ? 24 : 17;
     for (const height of [.24, .52, .82]) {
       hitAnchor.copy(targetCenter);
       hitAnchor.y = THREE.MathUtils.lerp(targetBounds.min.y, targetBounds.max.y, height);
@@ -37,32 +37,77 @@ export function bindHotspot({ scene, camera, canvas, target, interactionCue, isP
           projectedAnchor.z < -1 || projectedAnchor.z > 1) continue;
       const x = rect.left + (projectedAnchor.x + 1) * rect.width / 2;
       const y = rect.top + (1 - projectedAnchor.y) * rect.height / 2;
-      if (Math.hypot(event.clientX - x, event.clientY - y) > radius) continue;
+      if (event && Math.hypot(event.clientX - x, event.clientY - y) > radius) continue;
       pointer.set(projectedAnchor.x, projectedAnchor.y);
       picker.setFromCamera(pointer, camera);
-      if (isTargetVisibleAt(hitAnchor.distanceTo(picker.ray.origin))) return true;
+      if (isTargetVisibleAt(target, hitAnchor.distanceTo(picker.ray.origin))) return true;
     }
     return false;
   }
 
-  function updateInteractionCue(milliseconds) {
-    const rect = canvas.getBoundingClientRect();
-    if (!hoverPointer || press || isPaused()) {
-      interactionCue.hidden = true;
-    } else if (milliseconds - lastHoverCheck >= 60) {
-      interactionCue.hidden = !isNearTarget(hoverPointer, rect);
-      lastHoverCheck = milliseconds;
-    }
-    if (interactionCue.hidden) return;
+  function cueLayout(target, rect) {
     targetBounds.setFromObject(target).getCenter(targetCenter);
     cueCenter.copy(targetCenter).project(camera);
     cueTop.copy(targetCenter).setY(targetBounds.max.y).project(camera);
     cueBottom.copy(targetCenter).setY(targetBounds.min.y).project(camera);
     const height = Math.max(40, Math.abs(cueTop.y - cueBottom.y) * rect.height / 2 + 24);
-    interactionCue.style.left = `${rect.left + (cueCenter.x + 1) * rect.width / 2}px`;
-    interactionCue.style.top = `${rect.top + (1 - cueCenter.y) * rect.height / 2}px`;
-    interactionCue.style.width = `${Math.max(36, height * .64)}px`;
-    interactionCue.style.height = `${height}px`;
+    return {
+      x: rect.left + (cueCenter.x + 1) * rect.width / 2,
+      y: rect.top + (1 - cueCenter.y) * rect.height / 2,
+      width: Math.max(36, height * .64),
+      height,
+    };
+  }
+
+  function findHotspot(event, rect) {
+    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
+      1 - (event.clientY - rect.top) / rect.height * 2);
+    picker.setFromCamera(pointer, camera);
+    let closest = Infinity;
+    let directHit;
+    for (const hotspot of hotspots) {
+      const hit = picker.intersectObject(hotspot.target, true).find(item => item.object.visible);
+      if (hit && hit.distance < closest && isTargetVisibleAt(hotspot.target, hit.distance)) {
+        closest = hit.distance;
+        directHit = hotspot;
+      }
+    }
+    if (directHit) return directHit;
+
+    if (activeHotspot) {
+      const { x, y, width, height } = cueLayout(activeHotspot.target, rect);
+      const inside = Math.hypot(
+        (event.clientX - x) / (width / 2 + 2),
+        (event.clientY - y) / (height / 2 + 2),
+      ) <= 1;
+      if (inside && isNearTarget(activeHotspot.target, null, rect)) return activeHotspot;
+    }
+    return hotspots.find(({ target }) => isNearTarget(target, event, rect));
+  }
+
+  function updateInteractionCue(milliseconds) {
+    const paused = isPaused();
+    if (paused || press || !hoverPointer) {
+      if (paused || !press) {
+        activeHotspot = undefined;
+        lastHoverCheck = -Infinity;
+      }
+      for (const { cue } of hotspots) cue.hidden = true;
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    if (milliseconds - lastHoverCheck >= 60) {
+      activeHotspot = findHotspot(hoverPointer, rect);
+      lastHoverCheck = milliseconds;
+    }
+    for (const hotspot of hotspots) hotspot.cue.hidden = hotspot !== activeHotspot;
+    if (!activeHotspot) return;
+    const { target, cue } = activeHotspot;
+    const { x, y, width, height } = cueLayout(target, rect);
+    cue.style.left = `${x}px`;
+    cue.style.top = `${y}px`;
+    cue.style.width = `${width}px`;
+    cue.style.height = `${height}px`;
   }
 
   let press;
@@ -84,14 +129,7 @@ export function bindHotspot({ scene, camera, canvas, target, interactionCue, isP
     const distance = Math.hypot(event.clientX - press.x, event.clientY - press.y);
     press = undefined;
     if (distance > 7 || isPaused()) return;
-    const rect = canvas.getBoundingClientRect();
-    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
-      1 - (event.clientY - rect.top) / rect.height * 2);
-    picker.setFromCamera(pointer, camera);
-    const hit = picker.intersectObject(target, true).find(item => item.object.visible);
-    if ((hit && isTargetVisibleAt(hit.distance)) || isNearTarget(event, rect)) {
-      activate();
-    }
+    findHotspot(event, canvas.getBoundingClientRect())?.activate();
   });
 
   return updateInteractionCue;

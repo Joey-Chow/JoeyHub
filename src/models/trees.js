@@ -1,8 +1,8 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
-const directory = new URL('../../assets/tree/inside/', import.meta.url);
+const directory = new URL("../../assets/tree/inside/", import.meta.url);
 
 export function loadGardenTrees(estate, garden) {
   const loader = new GLTFLoader();
@@ -11,14 +11,18 @@ export function loadGardenTrees(estate, garden) {
     if (!plantings.has(tree.file)) plantings.set(tree.file, []);
     plantings.get(tree.file).push({ ...tree, rotation: index * 2.399 });
   });
-  return Promise.allSettled(Array.from(plantings, async ([file, trees]) => {
-    try {
-      const { scene: model } = await loader.loadAsync(new URL(file, directory).href);
-      placeGarden(estate, model, trees);
-    } catch (error) {
-      throw new Error(file, { cause: error });
-    }
-  }));
+  return Promise.allSettled(
+    Array.from(plantings, async ([file, trees]) => {
+      try {
+        const { scene: model } = await loader.loadAsync(
+          new URL(file, directory).href,
+        );
+        placeGarden(estate, model, trees);
+      } catch (error) {
+        throw new Error(file, { cause: error });
+      }
+    }),
+  );
 }
 
 function placeGarden(estate, source, trees) {
@@ -29,13 +33,13 @@ function placeGarden(estate, source, trees) {
   const base = new THREE.Box3();
   const byMaterial = new Map();
   // Some assets contain a mesh per leaf or blossom. Merge each material into one draw.
-  source.traverse(part => {
+  source.traverse((part) => {
     if (!part.isMesh) return;
     const geometry = part.geometry.clone().applyMatrix4(part.matrixWorld);
-    const positions = geometry.getAttribute('position');
+    const positions = geometry.getAttribute("position");
     for (let index = 0; index < positions.count; index++) {
       point.fromBufferAttribute(positions, index);
-      if (point.y <= bounds.min.y + .035 * height) base.expandByPoint(point);
+      if (point.y <= bounds.min.y + 0.035 * height) base.expandByPoint(point);
     }
     if (!byMaterial.has(part.material)) byMaterial.set(part.material, []);
     byMaterial.get(part.material).push(geometry);
@@ -52,21 +56,38 @@ function placeGarden(estate, source, trees) {
     if (material.transparent) {
       material.transparent = false;
       material.depthWrite = true;
-      material.alphaTest = .35;
+      material.alphaTest = 0.35;
     }
-    const geometry = geometries.length === 1 ? geometries[0] : mergeGeometries(geometries);
+    const geometry =
+      geometries.length === 1 ? geometries[0] : mergeGeometries(geometries);
     geometry.translate(-center.x, -center.y, -center.z);
     const part = new THREE.Mesh(geometry, material);
     part.castShadow = part.receiveShadow = true;
     model.add(part);
   }
 
-  for (const { name, x, y, z, height: desiredHeight, spread, rotation } of trees) {
+  for (const {
+    name,
+    x,
+    y,
+    z,
+    height: desiredHeight,
+    spread,
+    rotation,
+    tallerCanopy,
+  } of trees) {
     const tree = model.clone();
     tree.name = name;
-    tree.position.set(x, y - .035, z);
+    tree.position.set(x, y - 0.035, z);
     tree.rotation.y = rotation;
-    tree.scale.setScalar(Math.min(desiredHeight / height, spread / diameter));
+    const verticalScale = desiredHeight / height;
+    const horizontalScale = Math.min(verticalScale, spread / diameter);
+    // The maples have a naturally wide asset. Set height independently of their footprint.
+    tree.scale.set(
+      horizontalScale,
+      tallerCanopy ? verticalScale : horizontalScale,
+      horizontalScale,
+    );
     estate.add(tree);
   }
 }

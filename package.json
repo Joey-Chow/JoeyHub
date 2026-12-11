@@ -4,7 +4,8 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "python3 -m http.server 4173 --bind 127.0.0.1"
+    "dev": "python3 scripts/dev_server.py",
+    "build": "python3 scripts/build_site.py"
   },
   "keywords": [],
   "author": "",

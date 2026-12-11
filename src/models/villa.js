@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { createLivingRoom } from './living-room.js?v=garden-trees-1';
-import { createViolaRoom } from './viola-room.js';
+import { createLivingRoom } from './living-room.js?v=rear-windows-1';
+import { createViolaRoom } from './viola-room.js?v=rear-windows-1';
 import { createBedroom } from './bedroom.js?v=garden-trees-1';
 
 export function createVilla() {
@@ -82,13 +82,30 @@ export function createVilla() {
     }
   }
 
-  function room({ left, right, front, back, base, height, corner = false, screen = false, furnished = true }) {
+  function rearWall(left, right, back, base, height, [openingLeft, openingRight]) {
+    const sill = .86;
+    const lintel = .24;
+    const openingWidth = openingRight - openingLeft;
+    const openingHeight = height - sill - lintel;
+    const middle = (openingLeft + openingRight) / 2;
+    const wallThickness = .24;
+    block(plaster, (left + right) / 2, base + sill / 2, back, right - left, sill, wallThickness);
+    block(plaster, (left + right) / 2, base + height - lintel / 2, back, right - left, lintel, wallThickness);
+    for (const [start, end] of [[left, openingLeft], [openingRight, right]]) {
+      block(plaster, (start + end) / 2, base + sill + openingHeight / 2, back,
+        end - start, openingHeight, wallThickness);
+    }
+    glazing(middle, back, base + sill, openingWidth, openingHeight, Math.round(openingWidth / 1.25), Math.PI);
+    block(stone, middle, base + sill - .026, back, openingWidth + .08, .052, .32);
+  }
+
+  function room({ left, right, front, back, base, height, rearWindow, corner = false, screen = false, furnished = true }) {
     const width = right - left;
     const depth = front - back;
     const x = (left + right) / 2;
     const z = (front + back) / 2;
     block(floor, x, base + .035, z, width, .09, depth);
-    block(plaster, x, base + height / 2, back, width, height, .24);
+    rearWall(left, right, back, base, height, rearWindow);
     block(plaster, left, base + height / 2, z, .23, height, depth);
     const sideGlass = corner ? Math.min(depth - .35, 2.35) : 0;
     block(plaster, right, base + height / 2, back + (depth - sideGlass) / 2,
@@ -97,7 +114,6 @@ export function createVilla() {
     glazing(x, front, base + .08, width, height - .11, Math.round(width / 1.18));
 
     if (!furnished) return;
-    block(interior, x, base + height * .5, back + .16, width - .44, height - .2, .1);
     block(fabric, x, base + .23, z, width * .52, .38, .74);
     block(fabric, x, base + .54, z - .27, width * .52, .35, .19);
     block(timber, x + .4, base + .26, z + .91, 1.02, .1, .48);
@@ -114,11 +130,11 @@ export function createVilla() {
   }
 
   // Two low wings flank the recessed stair hall. The upper floor is set back.
-  room({ left: -8.65, right: -3.18, front: 1.72, back: -5.54, base: 1.4, height: 2.52, furnished: false });
-  room({ left: -1.7, right: 4.91, front: 1.97, back: -5.54, base: 1.4, height: 2.52, corner: true });
-  room({ left: -8.38, right: -3.18, front: 1.08, back: -5.30, base: 4.08, height: 2.30, corner: true, furnished: false });
-  room({ left: -1.7, right: 4.72, front: 1.24, back: -5.30, base: 4.08, height: 2.30, corner: true, screen: true });
-  room({ left: -4.6, right: 2.72, front: -.60, back: -4.95, base: 6.59, height: 2.10, corner: true, furnished: false });
+  room({ left: -8.65, right: -3.18, front: 1.72, back: -5.54, base: 1.4, height: 2.52, rearWindow: [-8.03, -3.83], furnished: false });
+  room({ left: -1.7, right: 4.91, front: 1.97, back: -5.54, base: 1.4, height: 2.52, rearWindow: [-.99, 4.21], corner: true });
+  room({ left: -8.38, right: -3.18, front: 1.08, back: -5.30, base: 4.08, height: 2.30, rearWindow: [-6.66, -3.69], corner: true, furnished: false });
+  room({ left: -1.7, right: 4.72, front: 1.24, back: -5.30, base: 4.08, height: 2.30, rearWindow: [-.99, 4.02], corner: true, screen: true });
+  room({ left: -4.6, right: 2.72, front: -.60, back: -4.95, base: 6.59, height: 2.10, rearWindow: [-.54, 2.22], corner: true, furnished: false });
   const bedroom = createBedroom();
   const violaRoom = createViolaRoom();
   const livingRoom = createLivingRoom();

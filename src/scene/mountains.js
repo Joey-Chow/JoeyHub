@@ -11,9 +11,9 @@ export function loadMountains(scene) {
     // Keep the entire glacier terrain behind the coastal forest.
     const glacier = new THREE.Group();
     glacier.name = 'Mountain Glacier';
-    glacier.position.set(-13, 2.5, -173);
+    glacier.position.set(-16, 2.5, -193);
     glacier.rotation.y = -.1;
-    glacier.scale.set(.53, .68, .48);
+    glacier.scale.set(.69, .95, .55);
     glacier.add(model);
     scene.add(glacier);
   })]);

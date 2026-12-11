@@ -7,17 +7,17 @@ const canopyGeometry = new THREE.IcosahedronGeometry(1, 1);
 function createGarden(estate, groundAt) {
   const small = 'organics_small_tree.glb';
   const sakura = 'sakura.glb';
-  const old = 'low_poly_big_old_tree_3d_model_free.glb';
+  const maple = 'low_poly_big_old_tree_3d_model_free.glb';
   const mystical = 'mystical-x-tree-ii.glb';
   const plantings = [
-    [old, 'Old tree by the garden', -13.4, 2.9, 3.35, 3.8],
-    [small, 'Small tree by the playground', -11.7, -11.0, 3.6, 3.4],
-    [sakura, 'West garden cherry', -14.3, -11.0, 4.1, 3.5],
-    [sakura, 'East garden cherry', 3.5, -9.8, 4.0, 4.1],
-    [mystical, 'Mystical garden tree', -5.1, -11.3, 4.3, 4.2],
-    [old, 'Old tree by the driveway', 14.1, -8.8, 3.7, 4.5],
-    [small, 'Small tree behind the villa', -1.0, -10.6, 3.6, 3.5],
-    [small, 'Small tree by the side garden', 15.8, 3.8, 3.1, 3.2],
+    [maple, 'Old tree by the garden', -13.4, 2.9, 4.5, 6.4],
+    [small, 'Small tree by the playground', -11.7, -11.0, 5.2, 5.3],
+    [sakura, 'West garden cherry', -14.3, -11.0, 5.9, 5.1],
+    [sakura, 'East garden cherry', 3.5, -9.8, 5.95, 6.35],
+    [mystical, 'Mystical garden tree', -5.1, -11.3, 6.35, 6.3],
+    [maple, 'Old tree by the driveway', 14.1, -8.8, 5.1, 7.4],
+    [small, 'Small tree behind the villa', -1.0, -10.6, 5.3, 5.35],
+    [small, 'Small tree by the side garden', 15.8, 3.8, 4.65, 5.15],
   ];
 
   const pavers = finish('#c8bda3', { roughness: 1 });
@@ -41,7 +41,9 @@ function createGarden(estate, groundAt) {
       mesh(estate, canopyGeometry, petals, px, base + .17, pz).scale.set(.15, .20, .15);
     }
   }
-  return plantings.map(([file, name, x, z, height, spread]) => ({ file, name, x, y: groundAt(x, z), z, height, spread }));
+  return plantings.map(([file, name, x, z, height, spread]) => ({
+    file, name, x, y: groundAt(x, z), z, height, spread, tallerCanopy: file === maple,
+  }));
 }
 
 function createPlayground(estate, groundAt) {

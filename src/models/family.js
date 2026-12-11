@@ -121,5 +121,5 @@ export function populateFamily(site, estateDetails, groundAt, waterline, pool, r
     for (const step of updates) step(time);
   }
   update(0);
-  return { update, girl: girl.group };
+  return { update, girl: girl.group, joey: joey.group };
 }

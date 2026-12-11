@@ -50,15 +50,20 @@ export function createLivingRoom() {
     box(group, brass, -3.806, 1.89, z, .027, .024, .12);
   }
 
-  // Framed coastal prints, and books and ceramics on the coffee table.
-  for (const [x, width] of [[-6.16, 1.22], [-4.92, .82]]) {
-    box(group, walnut, x, 2.86, -5.386, width, .81, .045);
-    box(group, cream, x, 2.86, -5.358, width - .065, .744, .02);
-    box(group, sky, x, 2.86, -5.342, width - .17, .59, .012);
-    box(group, sea, x, 2.76, -5.333, width - .17, .18, .01);
-    box(group, sand, x, 2.60, -5.332, width - .17, .08, .012);
-    mesh(group, new THREE.CircleGeometry(.075, 22), sand, x + .14, 2.99, -5.331);
+  // Hang the prints on the side wall so the rear glazing stays clear.
+  for (const [z, width] of [[-2.62, 1.22], [-1.38, .82]]) {
+    const frame = new THREE.Group();
+    frame.position.set(-8.50, 2.86, z);
+    frame.rotation.y = Math.PI / 2;
+    group.add(frame);
+    box(frame, walnut, 0, 0, 0, width, .81, .045);
+    box(frame, cream, 0, 0, .028, width - .065, .744, .02);
+    box(frame, sky, 0, 0, .044, width - .17, .59, .012);
+    box(frame, sea, 0, -.10, .053, width - .17, .18, .01);
+    box(frame, sand, 0, -.26, .054, width - .17, .08, .012);
+    mesh(frame, new THREE.CircleGeometry(.075, 22), sand, .14, .13, .055);
   }
+  // Books and ceramics on the coffee table.
   box(group, sea, -6.42, 1.963, -2.33, .29, .038, .21).rotation.y = .21;
   box(group, cream, -6.44, 1.993, -2.34, .23, .027, .16).rotation.y = -.07;
   mesh(group, new THREE.CylinderGeometry(.086, .063, .102, 18), stone, -6.39, 1.993, -1.82);

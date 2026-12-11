@@ -32,21 +32,25 @@ export function createViolaRoom() {
     box(group, row % 3 ? oak : paleOak, -5.78, floor + .004, -5.035 + row * .295, 4.92, .012, .286);
   }
   box(group, cream, -5.78, 6.34, -2.12, 5.00, .024, 6.17);
-  box(group, lilac, -7.21, 4.97, -5.163, 1.93, 1.60, .025);
+  box(group, lilac, -7.49, 4.97, -5.163, 1.56, 1.60, .025);
   box(group, paleOak, -5.78, 4.22, -5.15, 4.95, .11, .05);
 
-  // A rainbow print above the bed and framed artwork over the writing desk.
+  // Keep the rainbow above the bed, with the other prints on the side wall.
   box(group, paleOak, -7.37, 5.49, -5.128, .84, .61, .044);
   box(group, cream, -7.37, 5.49, -5.101, .77, .54, .018);
   [coral, gold, sage, lilac].forEach((surface, index) => {
     mesh(group, new THREE.TorusGeometry(.206 - index * .041, .013, 7, 22, Math.PI),
       surface, -7.37, 5.403, -5.084);
   });
-  for (const [x, surface] of [[-4.91, sage], [-4.25, coral]]) {
-    box(group, paleOak, x, 5.47, -5.14, .47, .54, .035);
-    box(group, cream, x, 5.47, -5.116, .40, .47, .018);
-    mesh(group, new THREE.CircleGeometry(.108, 20), surface, x, 5.51, -5.104);
-    box(group, surface, x, 5.34, -5.103, .24, .025, .012);
+  for (const [z, surface] of [[-4.19, sage], [-3.53, coral]]) {
+    const frame = new THREE.Group();
+    frame.position.set(-8.245, 5.47, z);
+    frame.rotation.y = Math.PI / 2;
+    group.add(frame);
+    box(frame, paleOak, 0, 0, 0, .47, .54, .035);
+    box(frame, cream, 0, 0, .024, .40, .47, .018);
+    mesh(frame, new THREE.CircleGeometry(.108, 20), surface, 0, .04, .036);
+    box(frame, surface, 0, -.13, .037, .24, .025, .012);
   }
 
   // Keep the center open and put the reading cushions beside the window.

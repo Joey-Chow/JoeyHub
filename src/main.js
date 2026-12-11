@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createVilla } from './models/villa.js?v=garden-trees-1';
-import { createEstateDetails } from './models/estate.js?v=garden-trees-1';
-import { loadGardenTrees } from './models/trees.js?v=forest-restore-1';
-import { populateFamily } from './models/family.js?v=custom-family-1';
+import { createVilla } from './models/villa.js?v=rear-windows-1';
+import { createEstateDetails } from './models/estate.js?v=taller-trees-1';
+import { loadGardenTrees } from './models/trees.js?v=taller-trees-1';
+import { populateFamily } from './models/family.js?v=joey-navigation-1';
 import { addGardenDog } from './models/dog.js';
-import { createCoast } from './scene/coast.js?v=forest-restore-1';
-import { loadMountains } from './scene/mountains.js?v=glacier-1';
+import { createCoast } from './scene/coast.js?v=low-shore-1';
+import { loadMountains } from './scene/mountains.js?v=inland-coast-1';
 import { createSky } from './scene/sky.js';
 import { bindRoomLook } from './interactions/room-look.js?v=2';
-import { bindHotspot } from './interactions/hotspot.js?v=characters-1';
+import { bindHotspots } from './interactions/hotspot.js?v=joey-navigation-1';
 
 const scene = new THREE.Scene();
 const hint = document.querySelector('#hint');
@@ -33,7 +33,7 @@ controls.maxDistance = 70;
 controls.maxPolarAngle = Math.PI * 0.49;
 controls.enablePan = false;
 const views = {
-  coast: [[14, 17, 43], [0, 8.8, 1]],
+  coast: [[14, 17, 43], [0, 13.2, 1]],
   garden: [[-24, 11, 9], [-12.2, 4.2, -4.4]],
   terrace: [[-13, 7.5, 13], [-4, 4, 1.6]],
 };
@@ -131,17 +131,37 @@ scene.add(estateDetails.harbor);
 box(15, .24, 8.4, concrete, -1.8, 1.28, -1.55);
 const villa = createVilla();
 site.add(villa.group);
-box(5.8, .24, 2.2, cedar, -4.7, 1.34, 3.7);
+// The entry platform turns through the garden gate and meets the pier boards.
+const walkX = -3.8;
+const walkWidth = 1.8;
+const walkStart = 7;
+const plankDepth = .535;
+const boardwalkHeight = z => THREE.MathUtils.lerp(1.39, -1.02, THREE.MathUtils.smoothstep(z, walkStart, 14));
+const deckJoint = material('#805537');
+function entryDeck(left, right, near, far) {
+  const width = right - left;
+  const depth = far - near;
+  const x = (left + right) / 2;
+  box(width, .22, depth, deckJoint, x, 1.328, (near + far) / 2);
+  const rows = Math.ceil(depth / .24);
+  const pitch = depth / rows;
+  for (let row = 0; row < rows; row++) {
+    box(width, .036, pitch - .008, cedar, x, 1.442, near + (row + .5) * pitch);
+  }
+}
+const deckRight = walkX + walkWidth / 2;
+const deckTurn = 4.55;
+entryDeck(-8.765, deckRight, 1.85, deckTurn);
+entryDeck(walkX - walkWidth / 2, deckRight, deckTurn, walkStart - plankDepth / 2);
 for (let i = 0; i < 8; i++) box(.68, .08, .33, stone, 11.0 + i * .53, 1.23, 2.67 + i * .24);
 // The boardwalk descends from the rock shelf to the sand, then becomes a pier.
 for (let i = 0; i < 28; i++) {
-  const z = 7 + i * .53;
-  const y = THREE.MathUtils.lerp(1.3, -1.02, THREE.MathUtils.smoothstep(z, 7, 14));
-  box(1.8, .14, .535, cedar, -3.8, y, z);
+  const z = walkStart + i * .53;
+  box(walkWidth, .14, plankDepth, cedar, walkX, boardwalkHeight(z), z);
 }
-for (const x of [-4.48, -3.12]) {
+for (const x of [walkX - .68, walkX + .68]) {
   for (const z of [9.8, 11.2, 13, 15.2, 17.3, 19.4, 21.2]) {
-    const top = THREE.MathUtils.lerp(1.3, -1.02, THREE.MathUtils.smoothstep(z, 7, 14));
+    const top = boardwalkHeight(z);
     const base = -2.1;
     box(.16, top - base, .16, dark, x, (top + base) / 2, z);
   }
@@ -173,18 +193,29 @@ for (let step = 0; step < 3; step++) {
     1.402 + .019 * step, poolZ + poolDepth / 2 - .13 - .23 * step);
 }
 
-const { update: updateFamily, girl } = populateFamily(site, estateDetails, groundAt, waterline, {
+const { update: updateFamily, girl, joey } = populateFamily(site, estateDetails, groundAt, waterline, {
   x: poolX, z: poolZ, width: poolWidth,
 });
 
 const updateDog = addGardenDog(estateDetails.estate, groundAt);
 const gallery = document.querySelector('#viola-gallery');
 const galleryButton = document.querySelector('#open-viola-gallery');
-const updateInteractionCue = bindHotspot({
-  scene, camera, canvas: renderer.domElement, target: girl,
-  interactionCue: document.querySelector('#girl-interaction-cue'),
+const joeyLink = document.querySelector('#open-joey');
+const updateInteractionCue = bindHotspots({
+  scene, camera, canvas: renderer.domElement,
   isPaused: () => gallery.open || Boolean(rooms[currentView]),
-  activate: () => galleryButton.click(),
+  hotspots: [
+    {
+      target: girl,
+      cue: document.querySelector('#girl-interaction-cue'),
+      activate: () => galleryButton.click(),
+    },
+    {
+      target: joey,
+      cue: document.querySelector('#joey-interaction-cue'),
+      activate: () => joeyLink.click(),
+    },
+  ],
 });
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
