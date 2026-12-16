@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mesh } from './primitives.js';
 import { createLivingRoom } from './living-room.js?v=rear-windows-1';
 import { createViolaRoom } from './viola-room.js?v=rear-windows-1';
 import { createBedroom } from './bedroom.js?v=garden-trees-1';
@@ -57,6 +58,44 @@ export function createVilla() {
     for (const sign of [-1, 1]) {
       block(trim, x, y + .16, z + sign * (depth / 2 - .24), width - .44, .085, .06);
       block(trim, x + sign * (width / 2 - .24), y + .16, z, .06, .085, depth - .44);
+    }
+  }
+
+  function gableRoof(x, y, z, width, depth, rise) {
+    const half = width / 2;
+    const overhang = .42;
+    const run = half + overhang;
+    const length = depth + 2 * overhang;
+    const thickness = .21;
+    const slate = finish('#40505b', { metalness: .28, roughness: .56 });
+
+    // Extrude the front profiles towards the sea, keeping the bedroom ceiling level.
+    function profile(points, length) {
+      const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+      return new THREE.ExtrudeGeometry(shape, { depth: length, bevelEnabled: false });
+    }
+    block(trim, x, y - .09, z, width + .1, .19, depth + .1);
+    const gable = profile([[-half, 0], [0, rise], [half, 0]], depth);
+    mesh(group, gable, timber, x, y, z - depth / 2);
+    for (let row = 1; row < 12; row++) {
+      const t = row / 12;
+      block(timberShadow, x, y + t * rise, z, width * (1 - t), .014, depth + .018);
+    }
+
+    // A single folded sheet keeps both slopes joined at the ridge.
+    function slopes(span, height, length) {
+      const edge = rise * (1 - span / half);
+      return profile([
+        [-span, edge], [0, rise], [span, edge],
+        [span, edge + height], [0, rise + height], [-span, edge + height],
+      ], length);
+    }
+    mesh(group, slopes(run, thickness, length), slate, x, y, z - length / 2);
+    mesh(group, slopes(.14, .065, length), trim, x, y + thickness, z - length / 2);
+    const seamWidth = .032;
+    const seam = slopes(run, .04, seamWidth);
+    for (let i = 1; i < 10; i++) {
+      mesh(group, seam, trim, x, y + thickness, z + length * (i / 10 - .5) - seamWidth / 2);
     }
   }
 
@@ -143,7 +182,7 @@ export function createVilla() {
   block(plaster, 1.61, 4.00, -1.78, 6.75, .20, 7.54);
   roofSlab(-5.83, 6.48, -2.08, 5.97, 7.15);
   roofSlab(1.54, 6.48, -1.97, 7.26, 7.41);
-  roofSlab(-.94, 8.79, -2.7, 8.38, 5.5);
+  gableRoof(-.94, 8.82, -2.815, 7.56, 4.51, 2.12);
 
   block(stone, -2.43, 3.93, -3.02, 1.51, 5.03, 4.84);
   glazing(-2.44, -.22, 1.48, 1.44, 2.43, 2);

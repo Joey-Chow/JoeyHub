@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createVilla } from './models/villa.js?v=rear-windows-1';
+import { createVilla } from './models/villa.js?v=gable-roof-1';
 import { createEstateDetails } from './models/estate.js?v=taller-trees-1';
 import { loadGardenTrees } from './models/trees.js?v=taller-trees-1';
 import { populateFamily } from './models/family.js?v=joey-navigation-1';
@@ -34,8 +34,8 @@ controls.maxPolarAngle = Math.PI * 0.49;
 controls.enablePan = false;
 const views = {
   coast: [[14, 17, 43], [0, 13.2, 1]],
-  garden: [[-24, 11, 9], [-12.2, 4.2, -4.4]],
-  terrace: [[-13, 7.5, 13], [-4, 4, 1.6]],
+  garden: [[-24, 11, 9], [-12.2, 4.85, -4.4]],
+  terrace: [[-14, 8, 14], [-4, 5.45, 1.6]],
 };
 camera.position.set(...views.coast[0]);
 controls.target.set(...views.coast[1]);
